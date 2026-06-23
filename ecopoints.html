@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>EcoCocha – EcoPoints</title>
+  <style>
+    * { margin:0; padding:0; box-sizing:border-box; }
+    body {
+      background: #0a1f0a;
+      color: #e8f5e9;
+      font-family: 'Segoe UI', sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding-bottom: 30px;
+    }
+
+    header {
+      width: 100%;
+      background: #0d2b0d;
+      padding: 14px 20px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      border-bottom: 2px solid #2e7d32;
+    }
+    header img { width: 44px; height: 44px; object-fit: contain; }
+    header h1 { font-size: 1.3rem; color: #81c784; letter-spacing: 1px; }
+    header p { font-size: 0.75rem; color: #a5d6a7; }
+
+    /* NOTIFICACION */
+    #notif {
+      display: none;
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      background: #1b5e20;
+      padding: 16px;
+      text-align: center;
+      z-index: 999;
+      animation: slideDown 0.4s ease;
+    }
+    @keyframes slideDown { from { transform: translateY(-100%); } to { transform: translateY(0); } }
+    #notif .notif-emoji { font-size: 2rem; }
+    #notif .notif-titulo { font-size: 1.1rem; font-weight: 700; color: #a5d6a7; }
+    #notif .notif-pts { font-size: 1.4rem; font-weight: 900; color: #66bb6a; }
+    #notif .notif-cat { font-size: 0.85rem; color: #c8e6c9; }
+
+    /* PERFIL */
+    .perfil {
+      margin-top: 20px;
+      width: 92vw;
+      max-width: 420px;
+      background: #0d2b0d;
+      border: 2px solid #2e7d32;
+      border-radius: 16px;
+      padding: 18px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+    .avatar {
+      width: 64px; height: 64px;
+      border-radius: 50%;
+      background: #1b5e20;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 2rem;
+      border: 3px solid #66bb6a;
+      flex-shrink: 0;
+    }
+    .perfil-info h2 { font-size: 1.1rem; color: #81c784; }
+    .perfil-info .nivel { font-size: 0.8rem; color: #a5d6a7; margin-top: 2px; }
+    .perfil-info .racha { font-size: 0.82rem; color: #ff8f00; margin-top: 4px; }
+
+    /* PUNTOS GRANDES */
+    .puntos-card {
+      margin-top: 14px;
+      width: 92vw;
+      max-width: 420px;
+      background: linear-gradient(135deg, #1b5e20, #2e7d32);
+      border-radius: 16px;
+      padding: 22px;
+      text-align: center;
+      border: 2px solid #43a047;
+    }
+    .puntos-label { font-size: 0.8rem; color: #a5d6a7; letter-spacing: 2px; text-transform: uppercase; }
+    .puntos-valor { font-size: 3rem; font-weight: 900; color: #fff; line-height: 1.1; }
+    .puntos-sub { font-size: 0.82rem; color: #c8e6c9; margin-top: 4px; }
+
+    /* BARRA XP */
+    .xp-section {
+      margin-top: 14px;
+      width: 92vw;
+      max-width: 420px;
+    }
+    .xp-label { font-size: 0.78rem; color: #a5d6a7; margin-bottom: 6px; display: flex; justify-content: space-between; }
+    .xp-bg { background: #1b5e20; border-radius: 10px; height: 12px; overflow: hidden; }
+    .xp-fill { height: 100%; background: linear-gradient(90deg, #43a047, #66bb6a); border-radius: 10px; transition: width 0.8s ease; }
+
+    /* NIVEL */
+    .nivel-card {
+      margin-top: 14px;
+      width: 92vw;
+      max-width: 420px;
+      background: #0d2b0d;
+      border: 2px solid #2e7d32;
+      border-radius: 16px;
+      padding: 14px 18px;
+      text-align: center;
+    }
+    .nivel-titulo { font-size: 0.75rem; color: #a5d6a7; text-transform: uppercase; letter-spacing: 1px; }
+    .nivel-nombre { font-size: 1.3rem; font-weight: 700; color: #81c784; margin-top: 4px; }
+
+    /* ULTIMO RECICLAJE */
+    #ultimo-card {
+      display: none;
+      margin-top: 14px;
+      width: 92vw;
+      max-width: 420px;
+      background: #0d2b0d;
+      border: 2px solid #43a047;
+      border-radius: 16px;
+      padding: 14px 18px;
+    }
+    #ultimo-card h3 { font-size: 0.78rem; color: #a5d6a7; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 10px; }
+    .ultimo-fila { display: flex; justify-content: space-between; align-items: center; }
+    .ultimo-cat { font-size: 1rem; font-weight: 600; color: #81c784; }
+    .ultimo-pts { font-size: 1.1rem; font-weight: 700; color: #66bb6a; }
+    .ultimo-hora { font-size: 0.75rem; color: #a5d6a7; margin-top: 4px; }
+
+    /* INSIGNIAS */
+    .seccion {
+      margin-top: 14px;
+      width: 92vw;
+      max-width: 420px;
+      background: #0d2b0d;
+      border: 2px solid #2e7d32;
+      border-radius: 16px;
+      padding: 14px 18px;
+    }
+    .seccion h3 { font-size: 0.78rem; color: #a5d6a7; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 12px; }
+
+    .insignias-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+    .insignia {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      opacity: 0.3;
+      transition: opacity 0.4s;
+    }
+    .insignia.desbloqueada { opacity: 1; }
+    .insignia .ico { font-size: 1.8rem; }
+    .insignia .ins-nombre { font-size: 0.62rem; color: #a5d6a7; text-align: center; }
+
+    /* RANKING */
+    .ranking-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 8px 0;
+      border-bottom: 1px solid #1b5e20;
+    }
+    .ranking-item:last-child { border-bottom: none; }
+    .rank-pos { font-size: 1rem; font-weight: 700; color: #66bb6a; width: 24px; }
+    .rank-nombre { flex: 1; font-size: 0.9rem; color: #c8e6c9; }
+    .rank-pts { font-size: 0.88rem; color: #81c784; font-weight: 600; }
+
+    /* IMPACTO */
+    .impacto-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .impacto-item {
+      background: #1b5e20;
+      border-radius: 12px;
+      padding: 12px;
+      text-align: center;
+    }
+    .impacto-item .imp-val { font-size: 1.4rem; font-weight: 700; color: #66bb6a; }
+    .impacto-item .imp-label { font-size: 0.72rem; color: #a5d6a7; margin-top: 2px; }
+
+    /* ANIMACION PUNTOS */
+    .float-pts {
+      position: fixed;
+      font-size: 1.8rem;
+      font-weight: 900;
+      color: #66bb6a;
+      pointer-events: none;
+      animation: floatUp 1.5s ease forwards;
+      z-index: 1000;
+    }
+    @keyframes floatUp {
+      0% { opacity: 1; transform: translateY(0) scale(1); }
+      100% { opacity: 0; transform: translateY(-120px) scale(1.4); }
+    }
+
+    #estado-conexion {
+      font-size: 0.75rem;
+      color: #66bb6a;
+      margin-top: 10px;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+
+<!-- NOTIFICACION -->
+<div id="notif">
+  <div class="notif-emoji" id="notif-emoji">🌿</div>
+  <div class="notif-titulo">¡Residuo clasificado!</div>
+  <div class="notif-pts" id="notif-pts">+10 EcoPoints</div>
+  <div class="notif-cat" id="notif-cat">Plásticos</div>
+</div>
+
+<header>
+  <img src="logo.png" alt="EcoCocha" onerror="this.style.display='none'"/>
+  <div>
+    <h1>EcoCocha</h1>
+    <p>Tu impacto ecológico en Cochabamba</p>
+  </div>
+</header>
+
+<!-- PERFIL -->
+<div class="perfil">
+  <div class="avatar" id="avatar">🌱</div>
+  <div class="perfil-info">
+    <h2 id="nombre-usuario">EcoHéroe</h2>
+    <div class="nivel" id="nivel-texto">🌱 Nivel 1 — EcoNovato</div>
+    <div class="racha" id="racha-texto">🔥 0 días de racha</div>
+  </div>
+</div>
+
+<!-- PUNTOS -->
+<div class="puntos-card">
+  <div class="puntos-label">EcoPoints</div>
+  <div class="puntos-valor" id="puntos-display">0</div>
+  <div class="puntos-sub" id="puntos-sub">¡Recicla para ganar puntos!</div>
+</div>
+
+<!-- BARRA XP -->
+<div class="xp-section">
+  <div class="xp-label">
+    <span id="xp-texto">XP para siguiente nivel</span>
+    <span id="xp-pct">0%</span>
+  </div>
+  <div class="xp-bg"><div class="xp-fill" id="xp-fill" style="width:0%"></div></div>
+</div>
+
+<!-- NIVEL -->
+<div class="nivel-card">
+  <div class="nivel-titulo">Tu nivel actual</div>
+  <div class="nivel-nombre" id="nivel-nombre">🌱 EcoNovato</div>
+</div>
+
+<!-- ULTIMO RECICLAJE -->
+<div id="ultimo-card">
+  <h3>Último reciclaje</h3>
+  <div class="ultimo-fila">
+    <div class="ultimo-cat" id="ultimo-cat">—</div>
+    <div class="ultimo-pts" id="ultimo-pts">+0 pts</div>
+  </div>
+  <div class="ultimo-hora" id="ultimo-hora"></div>
+</div>
+
+<!-- INSIGNIAS -->
+<div class="seccion">
+  <h3>🎖️ Insignias</h3>
+  <div class="insignias-grid" id="insignias-grid"></div>
+</div>
+
+<!-- IMPACTO -->
+<div class="seccion">
+  <h3>🌎 Tu impacto</h3>
+  <div class="impacto-grid">
+    <div class="impacto-item">
+      <div class="imp-val" id="total-reciclajes">0</div>
+      <div class="imp-label">Residuos reciclados</div>
+    </div>
+    <div class="impacto-item">
+      <div class="imp-val" id="kg-evitados">0.0 kg</div>
+      <div class="imp-label">Residuos evitados</div>
+    </div>
+    <div class="impacto-item">
+      <div class="imp-val" id="dias-activo">0</div>
+      <div class="imp-label">Días activo</div>
+    </div>
+    <div class="impacto-item">
+      <div class="imp-val" id="mejor-categoria">—</div>
+      <div class="imp-label">Categoría favorita</div>
+    </div>
+  </div>
+</div>
+
+<!-- RANKING -->
+<div class="seccion">
+  <h3>🏆 Ranking EcoCocha</h3>
+  <div id="ranking-lista"></div>
+</div>
+
+<p id="estado-conexion">Conectando con Firebase...</p>
+
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+  import { getDatabase, ref, onValue } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyAmu5aKachgTWfybiC_9Sjhc41Haa3Hguw",
+    authDomain: "ecococha-4c946.firebaseapp.com",
+    databaseURL: "https://ecococha-4c946-default-rtdb.firebaseio.com",
+    projectId: "ecococha-4c946",
+    storageBucket: "ecococha-4c946.firebasestorage.app",
+    messagingSenderId: "361686759299",
+    appId: "1:361686759299:web:ce9387c4374a1d51dee8b6"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const db = getDatabase(app);
+
+  document.getElementById("estado-conexion").textContent = "✅ Conectado a EcoCocha";
+
+  // NIVELES
+  const NIVELES = [
+    { min: 0,   nombre: "🌱 EcoNovato",     avatar: "🌱" },
+    { min: 50,  nombre: "♻️ EcoExplorador",  avatar: "♻️" },
+    { min: 150, nombre: "🌳 EcoProtector",   avatar: "🌳" },
+    { min: 300, nombre: "🌎 EcoGuardián",    avatar: "🌎" },
+    { min: 500, nombre: "👑 EcoLeyenda",     avatar: "👑" },
+  ];
+
+  // INSIGNIAS
+  const INSIGNIAS = [
+    { id: "primera", ico: "🥤", nombre: "1er reciclaje", req: r => r.total >= 1 },
+    { id: "diez",    ico: "📦", nombre: "10 reciclajes", req: r => r.total >= 10 },
+    { id: "cien",    ico: "♻️", nombre: "100 reciclajes", req: r => r.total >= 100 },
+    { id: "plastico",ico: "🧴", nombre: "Fan del plástico", req: r => (r.categorias["Plasticos"]||0) >= 5 },
+    { id: "vidrio",  ico: "🍶", nombre: "Fan del vidrio", req: r => (r.categorias["Vidrios y metales"]||0) >= 5 },
+    { id: "papel",   ico: "📄", nombre: "Fan del papel", req: r => (r.categorias["Papeles y cartones"]||0) >= 5 },
+    { id: "organico",ico: "🍃", nombre: "Fan orgánico", req: r => (r.categorias["Organicos"]||0) >= 5 },
+    { id: "legend",  ico: "👑", nombre: "EcoLeyenda", req: r => r.puntos >= 500 },
+  ];
+
+  // RANKING DEMO
+  const RANKING_DEMO = [
+    { nombre: "Tú", pts: 0, id: "yo" },
+    { nombre: "María G.", pts: 342 },
+    { nombre: "Carlos R.", pts: 289 },
+    { nombre: "Ana P.", pts: 210 },
+    { nombre: "Luis M.", pts: 87 },
+  ];
+
+  // ESTADO LOCAL
+  let estado = {
+    puntos: 0,
+    total: 0,
+    categorias: {},
+    diasActivo: new Set(),
+    ultimaFecha: null
+  };
+
+  // Construir insignias
+  const grid = document.getElementById("insignias-grid");
+  INSIGNIAS.forEach(ins => {
+    grid.innerHTML += `
+      <div class="insignia" id="ins-${ins.id}">
+        <span class="ico">${ins.ico}</span>
+        <span class="ins-nombre">${ins.nombre}</span>
+      </div>`;
+  });
+
+  // Escuchar Firebase
+  onValue(ref(db, "clasificacion"), (snap) => {
+    const data = snap.val();
+    if (!data) return;
+
+    const { categoria, puntos, timestamp } = data;
+    if (!categoria || !puntos) return;
+
+    // Evitar duplicados
+    if (estado.ultimaFecha === timestamp) return;
+    estado.ultimaFecha = timestamp;
+
+    // Actualizar estado
+    estado.puntos += puntos;
+    estado.total += 1;
+    estado.categorias[categoria] = (estado.categorias[categoria] || 0) + 1;
+
+    const fecha = new Date(timestamp).toDateString();
+    estado.diasActivo.add(fecha);
+
+    actualizarUI(categoria, puntos, timestamp);
+    mostrarNotificacion(categoria, puntos);
+    animarPuntos(puntos);
+  });
+
+  function actualizarUI(categoria, puntos, timestamp) {
+    // Puntos
+    animarContador(document.getElementById("puntos-display"), estado.puntos);
+
+    // Sub mensaje
+    const sub = estado.puntos >= 500
+      ? "🎉 ¡Tienes descuentos en empresas asociadas!"
+      : `Te faltan ${500 - estado.puntos} pts para descuentos`;
+    document.getElementById("puntos-sub").textContent = sub;
+
+    // Nivel
+    let nivelActual = NIVELES[0];
+    let nivelSig = NIVELES[1];
+    for (let i = NIVELES.length - 1; i >= 0; i--) {
+      if (estado.puntos >= NIVELES[i].min) {
+        nivelActual = NIVELES[i];
+        nivelSig = NIVELES[i + 1] || null;
+        break;
+      }
+    }
+    document.getElementById("nivel-nombre").textContent = nivelActual.nombre;
+    document.getElementById("nivel-texto").textContent = nivelActual.nombre;
+    document.getElementById("avatar").textContent = nivelActual.avatar;
+
+    // XP barra
+    if (nivelSig) {
+      const pct = Math.min(100, Math.round(((estado.puntos - nivelActual.min) / (nivelSig.min - nivelActual.min)) * 100));
+      document.getElementById("xp-fill").style.width = pct + "%";
+      document.getElementById("xp-pct").textContent = pct + "%";
+      document.getElementById("xp-texto").textContent = `${estado.puntos - nivelActual.min} / ${nivelSig.min - nivelActual.min} XP`;
+    } else {
+      document.getElementById("xp-fill").style.width = "100%";
+      document.getElementById("xp-pct").textContent = "MAX";
+      document.getElementById("xp-texto").textContent = "¡Nivel máximo alcanzado!";
+    }
+
+    // Racha
+    document.getElementById("racha-texto").textContent = `🔥 ${estado.diasActivo.size} día(s) de racha`;
+
+    // Último reciclaje
+    const EMOJIS = { "Plasticos":"🧴","Papeles y cartones":"📦","Vidrios y metales":"🍶","Organicos":"🍃" };
+    document.getElementById("ultimo-card").style.display = "block";
+    document.getElementById("ultimo-cat").textContent = (EMOJIS[categoria]||"♻️") + " " + categoria;
+    document.getElementById("ultimo-pts").textContent = "+" + puntos + " pts";
+    document.getElementById("ultimo-hora").textContent = new Date(timestamp).toLocaleTimeString("es-BO");
+
+    // Impacto
+    document.getElementById("total-reciclajes").textContent = estado.total;
+    document.getElementById("kg-evitados").textContent = (estado.total * 0.15).toFixed(1) + " kg";
+    document.getElementById("dias-activo").textContent = estado.diasActivo.size;
+    const favCat = Object.entries(estado.categorias).sort((a,b) => b[1]-a[1])[0];
+    document.getElementById("mejor-categoria").textContent = favCat ? (EMOJIS[favCat[0]]||"♻️") : "—";
+
+    // Insignias
+    INSIGNIAS.forEach(ins => {
+      if (ins.req(estado)) {
+        document.getElementById("ins-" + ins.id).classList.add("desbloqueada");
+      }
+    });
+
+    // Ranking
+    RANKING_DEMO[0].pts = estado.puntos;
+    RANKING_DEMO.sort((a,b) => b.pts - a.pts);
+    const lista = document.getElementById("ranking-lista");
+    const medallas = ["🥇","🥈","🥉"];
+    lista.innerHTML = RANKING_DEMO.map((u,i) => `
+      <div class="ranking-item">
+        <span class="rank-pos">${medallas[i] || (i+1)+"°"}</span>
+        <span class="rank-nombre" style="${u.id==='yo'?'color:#66bb6a;font-weight:700':''}">${u.nombre}</span>
+        <span class="rank-pts">${u.pts} pts</span>
+      </div>`).join("");
+  }
+
+  function mostrarNotificacion(categoria, puntos) {
+    const EMOJIS = { "Plasticos":"🧴","Papeles y cartones":"📦","Vidrios y metales":"🍶","Organicos":"🍃" };
+    const n = document.getElementById("notif");
+    document.getElementById("notif-emoji").textContent = EMOJIS[categoria] || "♻️";
+    document.getElementById("notif-pts").textContent = "+" + puntos + " EcoPoints";
+    document.getElementById("notif-cat").textContent = categoria;
+    n.style.display = "block";
+    setTimeout(() => { n.style.display = "none"; }, 3500);
+  }
+
+  function animarPuntos(puntos) {
+    const el = document.createElement("div");
+    el.className = "float-pts";
+    el.textContent = "+" + puntos + " 🌿";
+    el.style.top = "40%";
+    el.style.left = "50%";
+    el.style.transform = "translateX(-50%)";
+    document.body.appendChild(el);
+    setTimeout(() => el.remove(), 1600);
+  }
+
+  function animarContador(el, destino) {
+    const inicio = parseInt(el.textContent) || 0;
+    const dur = 600;
+    const t0 = performance.now();
+    function step(t) {
+      const p = Math.min(1, (t - t0) / dur);
+      el.textContent = Math.round(inicio + (destino - inicio) * p);
+      if (p < 1) requestAnimationFrame(step);
+    }
+    requestAnimationFrame(step);
+  }
+
+  // Ranking inicial
+  const lista = document.getElementById("ranking-lista");
+  const medallas = ["🥇","🥈","🥉"];
+  lista.innerHTML = RANKING_DEMO.map((u,i) => `
+    <div class="ranking-item">
+      <span class="rank-pos">${medallas[i] || (i+1)+"°"}</span>
+      <span class="rank-nombre">${u.nombre}</span>
+      <span class="rank-pts">${u.pts} pts</span>
+    </div>`).join("");
+</script>
+
+</body>
+</html>

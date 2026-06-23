@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>EcoCocha – Escáner</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      background: #0a1f0a;
+      color: #e8f5e9;
+      font-family: 'Segoe UI', sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    header {
+      width: 100%;
+      background: #0d2b0d;
+      padding: 14px 20px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      border-bottom: 2px solid #2e7d32;
+    }
+    header img { width: 44px; height: 44px; object-fit: contain; }
+    header h1 { font-size: 1.3rem; color: #81c784; letter-spacing: 1px; }
+    header p { font-size: 0.75rem; color: #a5d6a7; }
+
+    /* CAMARA */
+    .cam-wrapper {
+      margin-top: 20px;
+      width: 92vw;
+      max-width: 420px;
+      border-radius: 16px;
+      overflow: hidden;
+      border: 3px solid #2e7d32;
+      background: #000;
+      position: relative;
+    }
+    #video {
+      width: 100%;
+      display: block;
+    }
+    #canvas-foto { display: none; }
+
+    /* FOTO TOMADA */
+    #preview-wrapper {
+      display: none;
+      margin-top: 20px;
+      width: 92vw;
+      max-width: 420px;
+      border-radius: 16px;
+      overflow: hidden;
+      border: 3px solid #66bb6a;
+    }
+    #preview-foto { width: 100%; display: block; }
+
+    /* RESULTADO */
+    #resultado {
+      margin-top: 16px;
+      width: 92vw;
+      max-width: 420px;
+      background: #0d2b0d;
+      border: 2px solid #2e7d32;
+      border-radius: 16px;
+      padding: 18px 20px;
+      text-align: center;
+      min-height: 90px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    .emoji { font-size: 2.2rem; }
+    .categoria { font-size: 1.3rem; font-weight: 700; color: #81c784; }
+    .confianza { font-size: 0.82rem; color: #a5d6a7; }
+    .instruccion { font-size: 0.88rem; color: #c8e6c9; }
+
+    /* BOTONES */
+    .btns { display: flex; gap: 14px; margin-top: 18px; flex-wrap: wrap; justify-content: center; }
+    .btn {
+      padding: 13px 28px;
+      border-radius: 30px;
+      font-size: 1rem;
+      font-weight: 600;
+      border: none;
+      cursor: pointer;
+      transition: opacity 0.2s;
+    }
+    .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+    .btn-camara { background: #2e7d32; color: #fff; }
+    .btn-foto { background: #66bb6a; color: #0a1f0a; }
+    .btn-si { background: #43a047; color: #fff; }
+    .btn-no { background: #c62828; color: #fff; }
+    .btn-repetir { background: #1565c0; color: #fff; }
+    .btn-cambia { background: #388e3c; color: #fff; }
+
+    #estado {
+      font-size: 0.85rem;
+      color: #66bb6a;
+      margin-top: 10px;
+      min-height: 22px;
+      text-align: center;
+    }
+
+    /* BARRAS */
+    .barras {
+      width: 92vw;
+      max-width: 420px;
+      margin-top: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .barra-item { display: flex; align-items: center; gap: 10px; }
+    .barra-label { font-size: 0.76rem; color: #a5d6a7; width: 155px; flex-shrink: 0; }
+    .barra-bg { flex: 1; background: #1b5e20; border-radius: 8px; height: 10px; overflow: hidden; }
+    .barra-fill { height: 100%; background: #66bb6a; border-radius: 8px; width: 0%; transition: width 0.5s; }
+    .barra-pct { font-size: 0.74rem; color: #81c784; width: 36px; text-align: right; }
+
+    footer { margin: 28px 0 16px; font-size: 0.72rem; color: #388e3c; }
+
+    /* CONFIRMACION */
+    #confirmacion {
+      display: none;
+      margin-top: 14px;
+      width: 92vw;
+      max-width: 420px;
+      background: #0d2b0d;
+      border: 2px solid #66bb6a;
+      border-radius: 16px;
+      padding: 16px;
+      text-align: center;
+    }
+    #confirmacion p { color: #c8e6c9; margin-bottom: 12px; font-size: 0.95rem; }
+  </style>
+</head>
+<body>
+
+<header>
+  <img src="logo.png" alt="EcoCocha" onerror="this.style.display='none'"/>
+  <div>
+    <h1>EcoCocha</h1>
+    <p>Escáner Inteligente de Residuos</p>
+  </div>
+</header>
+
+<!-- Cámara en vivo -->
+<div class="cam-wrapper" id="cam-wrapper">
+  <video id="video" autoplay playsinline></video>
+</div>
+<canvas id="canvas-foto"></canvas>
+
+<!-- Foto tomada -->
+<div id="preview-wrapper">
+  <img id="preview-foto" alt="Foto tomada"/>
+</div>
+
+<!-- Resultado IA -->
+<div id="resultado">
+  <div class="emoji">📷</div>
+  <div class="categoria">Listo para escanear</div>
+  <div class="instruccion">Activa la cámara y toma una foto del residuo</div>
+</div>
+
+<p id="estado"></p>
+
+<!-- Botones principales -->
+<div class="btns" id="btns-camara">
+  <button class="btn btn-camara" id="btnActivar" onclick="activarCamara()">📷 Activar Cámara</button>
+  <button class="btn btn-foto" id="btnFoto" onclick="tomarFoto()" disabled>📸 Tomar Foto</button>
+  <button class="btn btn-cambia" id="btnCambiar" onclick="cambiarCamara()" disabled>🔄 Cambiar cámara</button>
+</div>
+
+<!-- Confirmación -->
+<div id="confirmacion">
+  <p>¿La clasificación es correcta?</p>
+  <div class="btns">
+    <button class="btn btn-si" onclick="confirmar(true)">✅ Sí, es correcto</button>
+    <button class="btn btn-no" onclick="confirmar(false)">❌ No es correcto</button>
+  </div>
+</div>
+
+<button class="btn btn-repetir" id="btnRepetir" onclick="repetir()" style="display:none; margin-top:14px;">🔄 Escanear otro</button>
+
+<!-- Barras de probabilidad -->
+<div class="barras" id="barras"></div>
+
+<footer>EcoCocha © 2026 – UCATEC</footer>
+
+<!-- TensorFlow + Teachable Machine -->
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@latest/dist/tf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@teachablemachine/image@latest/dist/teachablemachine-image.min.js"></script>
+
+<!-- Firebase -->
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+  import { getDatabase, ref, set } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+  const firebaseConfig = {
+    apiKey: "AIzaSyAmu5aKachgTWfybiC_9Sjhc41Haa3Hguw",
+    authDomain: "ecococha-4c946.firebaseapp.com",
+    databaseURL: "https://ecococha-4c946-default-rtdb.firebaseio.com",
+    projectId: "ecococha-4c946",
+    storageBucket: "ecococha-4c946.firebasestorage.app",
+    messagingSenderId: "361686759299",
+    appId: "1:361686759299:web:ce9387c4374a1d51dee8b6"
+  };
+  const app = initializeApp(firebaseConfig);
+  const db = getDatabase(app);
+  window._db = db;
+  window._ref = ref;
+  window._set = set;
+</script>
+
+<script>
+  const URL_MODELO = "https://teachablemachine.withgoogle.com/models/O_FXm5svr/";
+
+  const CATEGORIAS = {
+    "Plasticos":        { emoji: "🧴", instruccion: "Contenedor NARANJA", puntos: 10 },
+    "Papeles y cartones": { emoji: "📦", instruccion: "Contenedor AZUL",     puntos: 6  },
+    "Vidrios y metales":  { emoji: "🍶", instruccion: "Contenedor MORADO",    puntos: 14 },
+    "Organicos":        { emoji: "🍃", instruccion: "Contenedor VERDE",    puntos: 3  },
+    "Ninguno":          { emoji: "❓", instruccion: "No se detecto residuo", puntos: 0  }
+  };
+
+  let modelo = null;
+  let stream = null;
+  let resultadoActual = null;
+
+  let camaraActual = "environment";
+
+async function activarCamara() {
+  document.getElementById("estado").textContent = "Activando cámara...";
+  try {
+    if (stream) {
+      stream.getTracks().forEach(t => t.stop());
+    }
+    stream = await navigator.mediaDevices.getUserMedia({ 
+      video: { facingMode: camaraActual }, 
+      audio: false 
+    });
+    document.getElementById("video").srcObject = stream;
+    document.getElementById("btnActivar").disabled = true;
+    document.getElementById("btnFoto").disabled = false;
+    document.getElementById("btnCambiar").disabled = false;
+    document.getElementById("estado").textContent = "✅ Cámara activa — toma la foto";
+
+    if (!modelo) {
+      document.getElementById("estado").textContent = "Cargando IA...";
+      modelo = await tmImage.load(URL_MODELO + "model.json", URL_MODELO + "metadata.json");
+      document.getElementById("estado").textContent = "✅ IA lista — toma la foto";
+    }
+  } catch(e) {
+    document.getElementById("estado").textContent = "❌ Error: " + e.message;
+  }
+}
+
+async function cambiarCamara() {
+  camaraActual = camaraActual === "environment" ? "user" : "environment";
+  document.getElementById("estado").textContent = "Cambiando cámara...";
+  await activarCamara();
+}
+
+  async function tomarFoto() {
+    if (!modelo) { document.getElementById("estado").textContent = "⏳ Espera, cargando IA..."; return; }
+
+    const video = document.getElementById("video");
+    const canvas = document.getElementById("canvas-foto");
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+    canvas.getContext("2d").drawImage(video, 0, 0);
+
+    // Mostrar preview
+    const imgData = canvas.toDataURL("image/jpeg");
+    document.getElementById("preview-foto").src = imgData;
+    document.getElementById("preview-wrapper").style.display = "block";
+    document.getElementById("cam-wrapper").style.display = "none";
+
+    // Analizar
+    document.getElementById("estado").textContent = "🔍 Analizando...";
+    const predicciones = await modelo.predict(canvas);
+
+    let mejorIdx = 0;
+    predicciones.forEach((p, i) => {
+      if (p.probability > predicciones[mejorIdx].probability) mejorIdx = i;
+      const key = p.className.replace(/ /g,'_');
+      const pct = Math.round(p.probability * 100);
+      const b = document.getElementById("barra-" + key);
+      const pt = document.getElementById("pct-" + key);
+      if (b) b.style.width = pct + "%";
+      if (pt) pt.textContent = pct + "%";
+    });
+
+    const mejor = predicciones[mejorIdx];
+    const nombre = mejor.className;
+    const confianza = Math.round(mejor.probability * 100);
+    const info = CATEGORIAS[nombre] || { emoji: "❓", instruccion: "", puntos: 0 };
+    resultadoActual = { nombre, confianza, puntos: info.puntos };
+
+    document.getElementById("resultado").innerHTML = `
+      <div class="emoji">${info.emoji}</div>
+      <div class="categoria">${nombre}</div>
+      <div class="confianza">Confianza: ${confianza}%</div>
+      <div class="instruccion">${info.instruccion}</div>
+    `;
+    document.getElementById("estado").textContent = "¿Es correcta la clasificación?";
+    document.getElementById("confirmacion").style.display = "block";
+    document.getElementById("btns-camara").style.display = "none";
+  }
+
+  function confirmar(esCorecto) {
+    document.getElementById("confirmacion").style.display = "none";
+    if (esCorecto && resultadoActual && resultadoActual.nombre !== "Ninguno") {
+      enviarFirebase(resultadoActual);
+    } else {
+      document.getElementById("estado").textContent = "❌ Clasificación descartada. Intenta de nuevo.";
+    }
+    document.getElementById("btnRepetir").style.display = "inline-block";
+  }
+
+  function enviarFirebase(resultado) {
+    if (!window._db) return;
+    window._set(window._ref(window._db, "clasificacion"), {
+      categoria: resultado.nombre,
+      confianza: resultado.confianza,
+      puntos: resultado.puntos,
+      timestamp: Date.now()
+    });
+    document.getElementById("estado").textContent = "🌿 ¡Enviado! +" + resultado.puntos + " EcoPoints por " + resultado.nombre;
+  }
+
+  function repetir() {
+    document.getElementById("preview-wrapper").style.display = "none";
+    document.getElementById("cam-wrapper").style.display = "block";
+    document.getElementById("confirmacion").style.display = "none";
+    document.getElementById("btnRepetir").style.display = "none";
+    document.getElementById("btns-camara").style.display = "flex";
+    document.getElementById("estado").textContent = "✅ Listo para otra foto";
+    document.getElementById("resultado").innerHTML = `
+      <div class="emoji">📷</div>
+      <div class="categoria">Listo para escanear</div>
+      <div class="instruccion">Toma una foto del residuo</div>
+    `;
+    resultadoActual = null;
+    Object.keys(CATEGORIAS).filter(k => k !== "Ninguno").forEach(nombre => {
+      const key = nombre.replace(/ /g,'_');
+      const b = document.getElementById("barra-" + key);
+      const pt = document.getElementById("pct-" + key);
+      if (b) b.style.width = "0%";
+      if (pt) pt.textContent = "0%";
+    });
+  }
+</script>
+</body>
+</html>
